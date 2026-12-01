@@ -427,6 +427,7 @@ const sfx={
 const $=id=>document.getElementById(id);
 const boardEl=$("board"),fx=$("fx"),fctx=fx.getContext("2d");
 let board=startBoard(),turn="B",history=[],validCache=[],lastMove=null,gameOver=false;
+let advanceTimer=null;
 let mode="ai-black",diff="medium",showHints=true,fxOn=true,aiBusy=false;
 const QUOTES=["“Surround, seduce, reverse.” — Atelier note nº 3","“Corners are gold. Edges are silver.”","“Don't count discs. Count futures.”","“The quiet move is often the loudest.”","“Every flip is a small betrayal — beautiful.”"];
 
@@ -472,7 +473,7 @@ function render(){
     d.addEventListener("click",()=>onCell(r,c,d));
     boardEl.appendChild(d);
   }
-  updateMeta();renderMoves();sizeFx();
+  updateMeta();renderMoves();sizeFx();syncUndo();
 }
 function sizeFx(){const r=boardEl.getBoundingClientRect();fx.width=r.width;fx.height=r.height;fx.style.width="100%";fx.style.height="100%";}
 
@@ -528,7 +529,7 @@ function doMove(r,c,player,animate){
   }
   setStatus(`${player==="B"?"Noir":"Blanc"} paints ${moveName(r,c)}, turning ${flips.length} disc${flips.length>1?"s":""}.`);
   $("quote").textContent=QUOTES[Math.floor(Math.random()*QUOTES.length)];
-  setTimeout(()=>advance(player),620);
+  advanceTimer=setTimeout(()=>{advanceTimer=null;advance(player);},620);
 }
 function advance(justMoved){
   if(gameOver)return;
@@ -545,7 +546,7 @@ function advance(justMoved){
   if(aiToMove())aiPlay();
 }
 function aiPlay(){
-  aiBusy=true;$("thinking").style.display="inline-flex";
+  aiBusy=true;syncUndo();$("thinking").style.display="inline-flex";
   $("enginePill").textContent="Engine thinking…";
   $("turnText").textContent=(turn==="B"?"Noir":"Blanc")+" is dreaming";
   setTimeout(()=>{
@@ -571,6 +572,7 @@ function endGame(){
   for(let i=0;i<6;i++)setTimeout(()=>burst(innerWidth/2+(Math.random()-.5)*400,innerHeight*0.3,40),i*180);
 }
 function newGame(){
+  clearTimeout(advanceTimer);advanceTimer=null;
   const f=$("selFirst").value;
   board=startBoard();turn=f;history=[];lastMove=null;gameOver=false;aiBusy=false;
   $("modal").classList.remove("show");
@@ -580,24 +582,22 @@ function newGame(){
   if(aiToMove())aiPlay();
 }
 function undo(){
-  if(aiBusy)return;
-  if(!history.length)return;
-  const steps=(mode==="2p")?1:2;
-  for(let i=0;i<steps&&history.length;i++){
+  if(aiBusy||!history.length)return;
+  clearTimeout(advanceTimer);advanceTimer=null;
+  // pop moves until it is a human's turn; the player who made a move moves again (handles passes)
+  do{
     const h=history.pop();
     board[h.r][h.c]=null;
     for(const[fr,fc]of h.flips)board[fr][fc]=opp(h.p);
-  }
-  turn=history.length?(opp(history[history.length-1].p)===turn?turn:opp(history[history.length-1].p)): $("selFirst").value;
-  // recompute turn properly: alternate from last history
-  if(history.length){turn=opp(history[history.length-1].p);}else{turn=$("selFirst").value;}
-  // if it's AI turn after undo, step back one more so human moves
-  if(aiToMove()&&history.length){const h=history.pop();board[h.r][h.c]=null;for(const[fr,fc]of h.flips)board[fr][fc]=opp(h.p);turn=opp(history.length?history[history.length-1].p:$("selFirst")==="B"?"W":"B");if(!history.length)turn=$("selFirst").value;else turn=opp(history[history.length-1].p);}
+    turn=h.p;
+  }while(aiToMove()&&history.length);
   lastMove=history.length?{r:history[history.length-1].r,c:history[history.length-1].c}:null;
   gameOver=false;$("modal").classList.remove("show");
   $("turnText").textContent=turn==="B"?"Noir to move":"Blanc to move";
   setStatus("A stroke undone — the canvas forgives.");render();
+  if(aiToMove())aiPlay();
 }
+function syncUndo(){$("btnUndo").disabled=aiBusy||!history.length;}
 
 /* ================= wiring ================= */
 $("segMode").addEventListener("click",e=>{
