@@ -504,7 +504,7 @@ function aiToMove(){
   return false;
 }
 function onCell(r,c,cellEl){
-  if(gameOver||aiBusy)return;
+  if(gameOver||aiBusy||advanceTimer)return;
   if(aiToMove())return;
   const flips=flipsFor(board,r,c,turn);
   if(!flips.length){sfx.bad();cellEl.animate([{transform:"translateX(0)"},{transform:"translateX(-5px)"},{transform:"translateX(5px)"},{transform:"translateX(0)"}],{duration:220});setStatus(`${moveName(r,c)} is not a legal stroke — you must outflank.`);return;}
