@@ -65,7 +65,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:10px 4
 .pill.live{color:var(--ink);border-color:var(--gold-soft)}
 .dot{width:7px;height:7px;border-radius:50%;background:#8fe3a0;display:inline-block;margin-right:8px;box-shadow:0 0 10px #8fe3a0;animation:blink 1.6s infinite}
 @keyframes blink{50%{opacity:.4}}
-.hero{color:red;display:grid;grid-template-columns:1.05fr .95fr;gap:8px;align-items:end;margin:10px 0 26px}
+.hero{color:yellow;display:grid;grid-template-columns:1.05fr .95fr;gap:8px;align-items:end;margin:10px 0 26px}
 .hero h2{font-family:"Cormorant Garamond",serif;font-weight:300;font-size:clamp(44px,6vw,84px);line-height:.95;letter-spacing:-.02em}
 .hero h2 em{font-style:italic;font-weight:400;color:inherit}
 .hero p{color:inherit;font-size:15px;line-height:1.7;max-width:46ch;margin-top:14px}
